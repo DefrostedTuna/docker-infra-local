@@ -1,19 +1,19 @@
 #!/bin/sh
 
 # ===================================================================
-# MinIO Bucket Helper Script
+# Silo Bucket Helper Script
 # ===================================================================
 # This script watches the buckets.conf file and creates buckets that
-# do not already exist on the MinIO instance. It also sets the access
+# do not already exist on the Silo instance. It also sets the access
 # policy for each bucket based on what is defined in the config file.
 # ===================================================================
 
 # Allow enviroment variables to override the default values.
 BUCKETS_FILE="${BUCKETS_FILE:-/config/buckets.conf}"
 BUCKETS_EXAMPLE_FILE="${BUCKETS_EXAMPLE_FILE:-/config/buckets.example.conf}"
-MINIO_ENDPOINT="${MINIO_ENDPOINT:-http://minio:9000}"
-MINIO_ROOT_USER="${MINIO_ROOT_USER:-minioadmin}"
-MINIO_ROOT_PASSWORD="${MINIO_ROOT_PASSWORD:-minioadmin}"
+SILO_ENDPOINT="${SILO_ENDPOINT:-http://silo:9000}"
+MINIO_ROOT_USER="${MINIO_ROOT_USER:-siloadmin}"
+MINIO_ROOT_PASSWORD="${MINIO_ROOT_PASSWORD:-siloadmin}"
 CHECK_INTERVAL="${CHECK_INTERVAL:-5}"
 
 should_stop=0
@@ -44,24 +44,24 @@ init_buckets_file() {
     fi
 }
 
-# MinIO needs to be in a ready state before commands can be issued.
+# Silo needs to be in a ready state before commands can be issued.
 # Ensure that it is ready before we start processing everything.
-wait_for_minio() {
-    log "Waiting for MinIO to be ready at $MINIO_ENDPOINT..."
+wait_for_silo() {
+    log "Waiting for Silo to be ready at $SILO_ENDPOINT..."
     max_attempts=30
     attempt=0
 
     while [ $attempt -lt $max_attempts ]; do
-        if mc alias set local "$MINIO_ENDPOINT" "$MINIO_ROOT_USER" "$MINIO_ROOT_PASSWORD" >/dev/null 2>&1; then
-            log "MinIO is ready"
+        if mc alias set local "$SILO_ENDPOINT" "$MINIO_ROOT_USER" "$MINIO_ROOT_PASSWORD" >/dev/null 2>&1; then
+            log "Silo is ready"
             return 0
         fi
         attempt=$((attempt + 1))
-        log "MinIO not ready yet, attempt $attempt/$max_attempts..."
+        log "Silo not ready yet, attempt $attempt/$max_attempts..."
         sleep 2
     done
 
-    log "Error: MinIO did not become ready during the specified timeframe"
+    log "Error: Silo did not become ready during the specified timeframe"
 
     return 1
 }
@@ -70,7 +70,7 @@ create_bucket() {
     bucket_name="$1"
     access_policy="${2:-private}"
 
-    # Validate bucket name using MinIO's rules.
+    # Validate bucket name using Silo's rules.
     case "$bucket_name" in
         ''|*[!a-z0-9.-]*)
             log "Error: Invalid bucket name: $bucket_name (must be lowercase alphanumeric, dots, or hyphens)"
@@ -146,7 +146,7 @@ process_buckets() {
 display_config() {
     log "Configuration:"
     log "  BUCKETS_FILE: $BUCKETS_FILE"
-    log "  MINIO_ENDPOINT: $MINIO_ENDPOINT"
+    log "  SILO_ENDPOINT: $SILO_ENDPOINT"
     log "  MINIO_ROOT_USER: $MINIO_ROOT_USER"
     log "  CHECK_INTERVAL: ${CHECK_INTERVAL}s"
 }
@@ -155,12 +155,12 @@ display_config() {
 # ----------------------
 # We want to create the buckets file from the example if it doesn't exist.
 # Then we want to showcase what the config setup looks like on stdout.
-# Finally, wait for the MinIO server to start so that we can issue commands.
+# Finally, wait for the Silo server to start so that we can issue commands.
 init_buckets_file
 display_config
 
-if ! wait_for_minio; then
-    log "Exiting due to MinIO unavailability"
+if ! wait_for_silo; then
+    log "Exiting due to Silo unavailability"
     exit 1
 fi
 
@@ -184,4 +184,4 @@ while [ "$should_stop" -eq 0 ]; do
     sleep "$CHECK_INTERVAL"
 done
 
-log "MinIO Bucket Helper stopped"
+log "Silo Bucket Helper stopped"

@@ -118,30 +118,30 @@ services:
       - local
 
   #------------------------------------------------------------------------------
-  # Global MinIO container for S3-compatible object storage.
+  # Global Silo container for S3-compatible object storage.
   # Provides both API (port 9000) and Console (port 9001) access.
   # The Console port is forwarded to the reverse proxy and the instance is
-  # available via https://minio.local in a web browser without specifying a port.
+  # available via https://silo.local in a web browser without specifying a port.
   #------------------------------------------------------------------------------
-  minio:
-    image: minio/minio:RELEASE.2025-09-07T16-13-09Z
-    container_name: minio
+  silo:
+    image: docker.io/pgsty/silo:RELEASE.2026-12-16T00-00-00Z
+    container_name: silo
     ports:
       - 9000:9000
       - 9001:9001
     volumes:
-      - ./data/minio:/data
+      - ./data/silo:/data
     environment:
-      VIRTUAL_HOST: minio.local
+      VIRTUAL_HOST: silo.local
       VIRTUAL_PORT: 9001
-      MINIO_ROOT_USER: minioadmin
-      MINIO_ROOT_PASSWORD: minioadmin
+      MINIO_ROOT_USER: siloadmin
+      MINIO_ROOT_PASSWORD: siloadmin
     command: server /data --console-address ":9001"
     # The bucket helper needs a healthy instance before it can
     # start processing commands. Use an explicit health check
     # to ensure that the instance is up and running beforehand.
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://minio.local:9000/minio/health/live"]
+      test: ["CMD", "curl", "-f", "http://silo:9000/minio/health/live"]
       interval: 30s
       timeout: 20s
       retries: 3
@@ -149,29 +149,29 @@ services:
       - local
 
   #------------------------------------------------------------------------------
-  # The MinIO Bucket Helper watches the buckets.conf configuration and creates
+  # The Silo Bucket Helper watches the buckets.conf configuration and creates
   # buckets that don't already exist. This is helpful so that users don't have
   # to either access the web based console, or connect to the CLI manually for
   # bucket creation. It also sets the access policies for each bucket defined.
   #
   # Environment Variables:
-  #   MINIO_ENDPOINT:       MinIO API endpoint (default: http://minio:9000)
-  #   MINIO_ROOT_USER:      MinIO admin username (default: minioadmin)
-  #   MINIO_ROOT_PASSWORD:  MinIO admin password (default: minioadmin)
+  #   SILO_ENDPOINT:        Silo API endpoint (default: http://silo:9000)
+  #   MINIO_ROOT_USER:      Silo admin username (default: siloadmin)
+  #   MINIO_ROOT_PASSWORD:  Silo admin password (default: siloadmin)
   #   CHECK_INTERVAL:       How often to poll for file changes (default: 5s)
   #------------------------------------------------------------------------------
-  minio-bucket-helper:
-    image: minio/mc:RELEASE.2025-08-13T08-35-41Z
-    container_name: minio-bucket-helper
+  silo-bucket-helper:
+    image: docker.io/pgsty/mc:RELEASE.2026-12-07T07-00-00Z
+    container_name: silo-bucket-helper
     depends_on:
-      minio:
+      silo:
         condition: service_healthy
     volumes:
-      - ./config/minio:/config
+      - ./config/silo:/config
     environment:
-      MINIO_ENDPOINT: http://minio:9000
-      MINIO_ROOT_USER: minioadmin
-      MINIO_ROOT_PASSWORD: minioadmin
+      SILO_ENDPOINT: http://silo:9000
+      MINIO_ROOT_USER: siloadmin
+      MINIO_ROOT_PASSWORD: siloadmin
     entrypoint: ["/bin/sh", "/config/bucket-helper.sh"]
     networks:
       - local

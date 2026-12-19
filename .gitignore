@@ -4,7 +4,7 @@ config/cert-helper/domains.conf
 
 # Ignore the buckets.conf file so it's not committed to the repository.
 # Users should copy buckets.example.conf to buckets.conf and modify it.
-config/minio/buckets.conf
+config/silo/buckets.conf
 
 # Ignore generated certificates and the local Root CA.
 config/nginx-proxy/certs/*.key

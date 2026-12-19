@@ -10,7 +10,7 @@ What does this ship with, and how does it work?
 - A **MariaDB** database for storing application data.
 - A **Redis** cache for speeding up application performance.
 - A **Meilisearch** search engine that provides fast, full-text search capabilities.
-- A **MinIO** object storage service for storing large files with an S3-compatible API.
+- A **Silo** object storage service for storing large files with an S3-compatible API.
 
 All of these are tied together using both Docker, and an associated Docker Network.
 
@@ -32,8 +32,8 @@ Additional services can be added depending on the use case, and multiple version
   - [MariaDB](#mariadb)
   - [Redis](#redis)
   - [Meilisearch](#meilisearch)
-  - [MinIO](#minio)
-  - [MinIO Bucket Helper](#minio-bucket-helper)
+  - [Silo](#silo)
+  - [Silo Bucket Helper](#silo-bucket-helper)
 - [Application Integration](#application-integration)
   - [Network Configuration](#network-configuration)
   - [Service Discovery](#service-discovery)
@@ -94,8 +94,8 @@ The following services are available out of the box:
 | mariadb             | mariadb             | mariadb.local     | 3306       |
 | redis               | redis               | redis.local       | 6379       |
 | meilisearch         | meilisearch         | meilisearch.local | 7700       |
-| minio               | minio               | minio.local       | 9000, 9001 |
-| minio-bucket-helper | minio-bucket-helper | ---               | ---        |
+| silo                | silo                | silo.local        | 9000, 9001 |
+| silo-bucket-helper  | silo-bucket-helper  | ---               | ---        |
 
 In order to assign a container to the network that is part of a _different_ `docker-compose.yaml` file, the network must be defined as an _external_ network.
 
@@ -177,7 +177,7 @@ Binding the hostname to the system's `hosts` file varies depending on the system
 127.0.0.1    mariadb.local
 127.0.0.1    redis.local
 127.0.0.1    meilisearch.local
-127.0.0.1    minio.local
+127.0.0.1    silo.local
 ```
 
 #### HTTPS and SSL Termination
@@ -326,23 +326,23 @@ The Meilisearch service provides a fast, full-text search engine. It persists da
 | Port       | 7700                    |
 | Master Key | super-secret-master-key |
 
-### MinIO
+### Silo
 
-The MinIO service provides S3-compatible object storage. It exposes both an API endpoint on port `9000` and a web console on port `9001`. The console is available via the reverse proxy at `https://minio.local` without specifying a port.
+The Silo service provides S3-compatible object storage. It exposes both an API endpoint on port `9000` and a web console on port `9001`. The console is available via the reverse proxy at `https://silo.local` without specifying a port.
 
-Data is persisted to the local filesystem, and the MinIO Bucket Helper container can be used to automatically create buckets defined in `config/minio/buckets.conf`.
+Data is persisted to the local filesystem, and the Silo Bucket Helper container can be used to automatically create buckets defined in `config/silo/buckets.conf`.
 
 | Key          | Value       |
 | ------------ | ----------- |
-| Hostname     | minio.local |
+| Hostname     | silo.local  |
 | API Port     | 9000        |
 | Console Port | 9001        |
-| Username     | minioadmin  |
-| Password     | minioadmin  |
+| Username     | siloadmin   |
+| Password     | siloadmin   |
 
-### MinIO Bucket Helper
+### Silo Bucket Helper
 
-The MinIO Bucket Helper is a companion container that automatically creates buckets on the MinIO instance. Similar to the Certificate Helper, it watches the `config/minio/buckets.conf` file and creates any bucket that does not already exist. It also sets the access policy for each bucket based on the configuration.
+The Silo Bucket Helper is a companion container that automatically creates buckets on the Silo instance. Similar to the Certificate Helper, it watches the `config/silo/buckets.conf` file and creates any bucket that does not already exist. It also sets the access policy for each bucket based on the configuration.
 
 Buckets are defined one per line, with an optional access policy. The available access policies are public (full public access), download (public read access), and private (no public access). If no policy is specified, the bucket defaults to private.
 
@@ -351,9 +351,9 @@ The bucket helper service can be configured with the following environment varia
 | Environment Variable  | Default               | Description                            |
 | --------------------- | --------------------- | -------------------------------------- |
 | `BUCKETS_FILE`        | `/config/buckets.conf` | Path to the buckets configuration file |
-| `MINIO_ENDPOINT`      | `http://minio:9000`   | MinIO API endpoint                     |
-| `MINIO_ROOT_USER`     | `minioadmin`          | MinIO admin username                   |
-| `MINIO_ROOT_PASSWORD` | `minioadmin`          | MinIO admin password                   |
+| `SILO_ENDPOINT`       | `http://silo:9000`    | Silo API endpoint                      |
+| `MINIO_ROOT_USER`     | `siloadmin`           | Silo admin username                    |
+| `MINIO_ROOT_PASSWORD` | `siloadmin`           | Silo admin password                    |
 | `CHECK_INTERVAL`      | `5s`                  | How often to poll for file changes     |
 
 ## Application Integration
@@ -502,9 +502,9 @@ services:
       REDIS_PORT: 6379
       MEILISEARCH_HOST: meilisearch
       MEILISEARCH_KEY: super-secret-master-key
-      MINIO_ENDPOINT: http://minio:9000
-      MINIO_ACCESS_KEY: minioadmin
-      MINIO_SECRET_KEY: minioadmin
+      SILO_ENDPOINT: http://silo:9000
+      SILO_ACCESS_KEY: siloadmin
+      SILO_SECRET_KEY: siloadmin
     volumes:
       - ./:/path/to/containerized/app
     networks:
@@ -528,14 +528,14 @@ docker run -d \
   -e REDIS_PORT=6379 \
   -e MEILISEARCH_HOST=meilisearch \
   -e MEILISEARCH_KEY=super-secret-master-key \
-  -e MINIO_ENDPOINT=http://minio:9000 \
-  -e MINIO_ACCESS_KEY=minioadmin \
-  -e MINIO_SECRET_KEY=minioadmin \
+  -e SILO_ENDPOINT=http://silo:9000 \
+  -e SILO_ACCESS_KEY=siloadmin \
+  -e SILO_SECRET_KEY=siloadmin \
   -v ./:/path/to/containerized/app \
   example/awesome-web-api
 ```
 
-Before starting the application, ensure that any service-specific configurations have been made. See the [MariaDB](#mariadb) section for details on creating databases. If the application requires MinIO buckets, they can be defined in the bucket helper configuration. See the [MinIO Bucket Helper](#minio-bucket-helper) section for details.
+Before starting the application, ensure that any service-specific configurations have been made. See the [MariaDB](#mariadb) section for details on creating databases. If the application requires Silo buckets, they can be defined in the bucket helper configuration. See the [Silo Bucket Helper](#silo-bucket-helper) section for details.
 
 For more details on configuring each service in depth, refer to the individual service documentation in the [Resources](#resources) section, or consult their official documentation for the desired service.
 
