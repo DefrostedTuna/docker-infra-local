@@ -21,7 +21,7 @@ services:
   # each application in more detail, or for more advanced configuration options.
   #------------------------------------------------------------------------------
   reverse-proxy:
-    image: nginxproxy/nginx-proxy:alpine
+    image: nginxproxy/nginx-proxy:1.11.9-alpine
     container_name: reverse-proxy
     ports:
       - 80:80
@@ -49,7 +49,7 @@ services:
   #   CLEANUP_ORPHANED:        Prune certs not in domains.conf (default: true)
   #------------------------------------------------------------------------------
   cert-helper:
-    image: alpine/openssl:3.5.5
+    image: alpine/openssl:3.5.10
     container_name: cert-helper
     volumes:
       - ./config/nginx-proxy/certs:/certs
@@ -61,7 +61,7 @@ services:
   # up and running, and is useful for troubleshooting issues if they are present.
   #------------------------------------------------------------------------------
   whoami:
-    image: jwilder/whoami
+    image: jwilder/whoami:latest
     container_name: whoami
     environment:
       VIRTUAL_HOST: whoami.local
@@ -72,7 +72,7 @@ services:
   # Global mariadb container to use for various projects on the same network.
   #------------------------------------------------------------------------------
   mariadb:
-    image: mariadb:12.2.2
+    image: mariadb:12.3.4
     container_name: mariadb
     ports:
       - 3306:3306
@@ -91,7 +91,7 @@ services:
   # Global redis container to use for various projects on the same network.
   #------------------------------------------------------------------------------
   redis:
-    image: redis:alpine
+    image: redis:8.6.10-alpine
     container_name: redis
     ports:
       - 6379:6379
@@ -104,7 +104,7 @@ services:
   # Global meilisearch container to use for various projects on the same network.
   #------------------------------------------------------------------------------
   meilisearch:
-    image: getmeili/meilisearch:v1.35.0
+    image: getmeili/meilisearch:v1.60.2
     container_name: meilisearch
     ports:
       - 7700:7700
@@ -124,7 +124,7 @@ services:
   # available via https://silo.local in a web browser without specifying a port.
   #------------------------------------------------------------------------------
   silo:
-    image: docker.io/pgsty/silo:RELEASE.2026-12-16T00-00-00Z
+    image: pgsty/silo:RELEASE.2026-12-16T00-00-00Z
     container_name: silo
     ports:
       - 9000:9000
@@ -161,7 +161,7 @@ services:
   #   CHECK_INTERVAL:       How often to poll for file changes (default: 5s)
   #------------------------------------------------------------------------------
   silo-bucket-helper:
-    image: docker.io/pgsty/mc:RELEASE.2026-12-07T07-00-00Z
+    image: pgsty/mc:RELEASE.2026-12-16T00-00-00Z
     container_name: silo-bucket-helper
     depends_on:
       silo:

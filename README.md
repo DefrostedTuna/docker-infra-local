@@ -131,7 +131,7 @@ Assigning the `VIRTUAL_HOST` variable to a container is as simple as binding it 
 # docker-compose.yaml
 services:
   whoami:
-    image: jwilder/whoami
+    image: jwilder/whoami:latest
     container_name: whoami
     environment:
       VIRTUAL_HOST: whoami.local
@@ -150,7 +150,7 @@ VIRTUAL_HOST=whoami.local
 # docker-compose.yaml
 services:
   whoami:
-    image: jwilder/whoami
+    image: jwilder/whoami:latest
     container_name: whoami
     env_file: .env
     networks:
@@ -164,7 +164,7 @@ docker run -d \
   --name whoami \
   --network local \
   -e VIRTUAL_HOST=whoami.local \
-  jwilder/whoami
+  jwilder/whoami:latest
 ```
 
 Binding the hostname to the system's `hosts` file varies depending on the system used.
